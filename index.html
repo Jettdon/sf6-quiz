@@ -33,6 +33,9 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 .cmd{display:block;font-size:19px;font-weight:900;line-height:1.35}.list .cmd{font-size:25px}.opts:not(.list) .txt{padding:8px 10px}.opts:not(.list) .ctx{font-size:12px}.cmd em{font-style:normal;color:#ffb347}
 .txt small{display:block;font-size:13px;color:#a9adb7;line-height:1.4}
 .big{font-size:84px;font-weight:900;line-height:1;color:#ff6a3d;margin-top:20px;white-space:nowrap}.big span{font-size:32px}.big.mid{font-size:58px}.big.jp{font-size:44px}
+.one{background:#242a36;border:2px solid #33363d;margin-bottom:12px}.one .pic{height:clamp(190px,36vh,320px)}.one .txt{padding:10px 14px}.one .cmd{font-size:25px}
+.opts.nums{grid-template-columns:1fr 1fr}.nums .opt{background:#1f2126;align-items:center;justify-content:center;padding:14px 8px;font-size:34px;font-weight:900;line-height:1.2}
+.cmp .n{font-size:38px;font-weight:900;line-height:1.2}
 .verdict{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:900;line-height:1.2;margin-top:12px;padding:10px 16px;color:#121316;background:#3ecf7a}
 .verdict.x{background:#f0454f;color:#fff}.verdict svg{width:38px;height:38px;flex:none;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmp div{border:3px solid #f0454f;background:#1f2126;padding:8px 10px;min-width:0}.cmp .o{border-color:#3ecf7a}
@@ -61,11 +64,13 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 <select id="charSel" onchange="updateButtons()"><option value="">ランダム（全キャラ）</option></select></label>
 <button class="mode" id="btnPlus" onclick="start('plus')"></button>
 <button class="mode" id="btnPunish" onclick="start('punish')"></button>
+<button class="mode" id="btnEven" onclick="start('even')"></button>
 <details><summary>出題のルールと出典</summary>
 <p>1問につき正解は1つだけ。他の3つは同じキャラの、条件に当てはまらない技です。画像もコマンドも用意できていない技は、今は出題していません。</p>
 <p>出典：芝羽ばいばる「【スト6】ガードさせて有利な技を全キャラクターGIF動画でまとめたもの」（2026.12.17 update準拠）をもとに作成。ダルシムは同記事で「有利な技：無し」のため出題から除外しています。数値は近距離ガード時など条件つきのものを含みます。最新パッチで変わる場合があります。<br>
 元記事：<a href="https://note.com/shibabaibaru/n/n6b31cd610ba7" target="_blank" rel="noopener">note.com/shibabaibaru</a><br>
 確定編は -4F以下だけを収録（-3F〜は除外）。大足（しゃがみ強K）と昇龍系の技も出題から除外しています。大足やスライディングは先端ガードだと硬直差が変わって確反が入らない場合があるため、解説に条件を書いています。距離で届く／届かないも変わるので、最終確認はトレモで。</p>
+<p>数字当て編は、ガード時の硬直差が0〜-3Fの技を出題。弱攻撃（小技）と、画像がない技は入れていません。数値の出典：<a href="https://frame-search.com/?lang=ja-jp" target="_blank" rel="noopener">スト6 フレームデータ検索</a>（Ver.2.0510.000）</p>
 <p>選択肢の静止画：SuperCombo Wiki (CC BY-SA)。背景色は加工しています。</p>
 </details>
 </div>
@@ -74,6 +79,7 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 <div class="top" id="bar"></div>
 <div class="char" id="ch"></div>
 <div class="q" id="qtext"></div>
+<div class="one" id="one" hidden></div>
 <div class="opts" id="opts"></div>
 <div id="fb" aria-live="polite"></div>
 <div class="nx" id="nx" hidden><button class="main" id="next" onclick="nextQ()">次の問題</button></div>
@@ -88,6 +94,7 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 </div>
 </div>
 <script src="data.js?v=11"></script>
+<script src="even.js?v=14"></script>
 <script src="stills.js?v=13"></script>
 <script>
 const $=id=>document.getElementById(id),sel=$('charSel');
@@ -115,13 +122,24 @@ Object.keys(DATA).forEach(c=>{const o=document.createElement('option');o.value=c
 let qs=[],idx=0,score=0,wrong=[],log=[],mode='plus';
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function updateButtons(){
-  const c=sel.value,count=o=>c?Math.min(10,(o[c]||[]).length):10,p=count(DATA),n=count(PUNISH);
+  const c=sel.value,count=o=>c?Math.min(10,(o[c]||[]).length):10,p=count(DATA),n=count(PUNISH),v=count(EVEN);
   $('btnPlus').disabled=!p;$('btnPunish').disabled=!n;
   $('btnPlus').innerHTML=`<b>プラス編 <em>${p?p+'問':'準備中'}</em></b><span>ガードさせたあと、攻めた側が先に動ける技は？</span>`;
   $('btnPunish').innerHTML=`<b>確定編 <em>${n?n+'問':'準備中'}</em></b><span>ガードしたら、最速4Fの技で反撃できる技は？</span>`;
+  $('btnEven').disabled=!v;$('btnEven').innerHTML=`<b>数字当て編 <em>${v?v+'問':'準備中'}</em></b><span>有利でも確定でもない技、ガードしたら何F？</span>`;
+}
+// 数字当て編。-3Fの技が多いので、先に数字を均等に選んでから技を選ぶ
+const NUM=['0F','-1F','-2F','-3F'];
+function makeEven(used,again){
+  let q=again;
+  if(!q){const c=sel.value,all=(c?[c]:Object.keys(EVEN)).flatMap(ch=>(EVEN[ch]||[]).map(e=>({ch,answer:e}))).filter(q=>!used.has(keyOf(q.ch,q.answer)));
+    if(!all.length)return null;const v=shuffle([...new Set(all.map(q=>q.answer[1]))])[0];q=shuffle(all.filter(q=>q.answer[1]===v))[0]}
+  used.add(keyOf(q.ch,q.answer));
+  return{ch:q.ch,answer:q.answer,opts:NUM.map(n=>({name:n,plus:n===q.answer[1]}))};
 }
 const keyOf=(c,e)=>c+'|'+e[0];
 function makeQ(used=new Set(),again){
+  if(mode==='even')return makeEven(used,again);
   const fixed=sel.value;
   const src=(mode==='punish')?PUNISH:DATA;
   let chars=Object.keys(src).filter(c=>src[c].length);
@@ -156,7 +174,7 @@ function buildSet(){const used=new Set(),a=[];while(a.length<10){const q=makeQ(u
 function retryWrong(){const w=wrong;start(mode,shuffle(w).map(q=>makeQ(new Set(),q)))}
 function view(id){['setup','quiz','result'].forEach(x=>$(x).hidden=x!==id);scrollTo(0,0)}
 function start(m,set){if(m)mode=m;const next=set||buildSet();if(!next.length)return;qs=next;idx=0;score=0;wrong=[];log=[];
-  $('qtext').textContent=mode==='punish'?'反撃が確定するのは？':'ガードさせて有利なのは？';view('quiz');show()}
+  $('qtext').textContent=mode==='even'?'ガードしたら何フレーム？':mode==='punish'?'反撃が確定するのは？':'ガードさせて有利なのは？';view('quiz');show()}
 function backSetup(){view('setup')}
 function bar(){$('bar').innerHTML=qs.map((_,i)=>`<i class="${i<log.length?(log[i]?'ok':'ng'):i===idx?'now':''}"></i>`).join('');$('bar').setAttribute('aria-label',`${idx+1}問目 / ${qs.length}問`)}
 const picture=src=>`<img class="still" src="${src}" alt="">`;
@@ -164,6 +182,9 @@ const paint=t=>t.replace(/\+/g,'＋').replace(/([弱中強]?[PK]+|何も押さ�
 function label(c,n){const[x,k,s]=inputOf(c,n);return(x?`<span class="ctx">${x}</span>`:'')+`<span class="cmd">${paint(k)}</span>`+(s?`<small>${s}</small>`:'')}
 function show(){const q=qs[idx];bar();$('ch').textContent=q.ch;$('fb').innerHTML='';$('nx').hidden=true;$('qtext').hidden=false;
   const box=$('opts');box.hidden=false;box.innerHTML='';
+  const ev=mode==='even';$('one').hidden=!ev;
+  if(ev){const n=q.answer[0];$('one').innerHTML=`<span class="pic">${picture(picOf(q.ch,n))}</span><span class="txt">${label(q.ch,n)}</span>`;box.className='opts nums';
+    q.opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.name;b.onclick=()=>answer(b,o,q);box.appendChild(b)});scrollTo(0,0);return}
   const im=q.opts.map(o=>picOf(q.ch,o.name)),pic=im.every(Boolean); // 4つとも画像がある時だけ画像つき（強さ違いは同じ画像を共用）
   box.className='opts'+(pic?'':' list');
   q.opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';
@@ -173,18 +194,18 @@ function meter(f,plus){const m=f.match(/\d+/);if(!m)return'';const n=+m[0],s=Mat
   const row=(name,from,c)=>`<div class="row"><u>${name}</u>${Array.from({length:t},(_,i)=>`<i class="${i>=from?c:''}"></i>`).join('')}</div>`;
   return`<div class="meter">色がついたら動ける。${n>10?'1マス＝1F（長いので途中まで）':'1マス＝1F'}`+
     (plus?row('攻撃側',0,'a')+row('自分',s,'d'):row('自分',0,'d')+row('攻撃側',s,'a'))+'</div>'}
-function answer(btn,o,q){const ok=o.plus,pun=mode==='punish',[n,f,note]=q.answer;
+function answer(btn,o,q){const ok=o.plus,ev=mode==='even',pun=mode==='punish',[n,f,note]=q.answer;
   if(ok)score++;else wrong.push(q);log[idx]=ok;bar();
-  $('opts').hidden=true;$('qtext').hidden=true;
+  $('opts').hidden=true;$('one').hidden=true;$('qtext').hidden=true;
   const short=f.split('（')[0],num=/\d/.test(short),n0=(short.match(/\d+/)||[''])[0];
-  const g=GIFMAP[q.ch+'|'+n],im=picOf(q.ch,n),thumb=x=>{const s=picOf(q.ch,x);return s?`<img src="${s}" alt="">`:''};
+  const g=ev?'':GIFMAP[q.ch+'|'+n],im=picOf(q.ch,n),thumb=x=>{const s=picOf(q.ch,x);return s?`<img src="${s}" alt="">`:''};
   $('fb').innerHTML=(ok?'<div class="verdict"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15"/></svg>正解！</div>'
-     :`<div class="verdict x"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 8l24 24M32 8L8 32"/></svg>不正解</div><div class="cmp"><div><b>× 選んだ技</b>${thumb(o.name)}${label(q.ch,o.name)}<p>${pun?(o.why?`ガード時 ${o.why}`:'-3F以上')+'。反撃は間に合わない。':'有利にならない'+(o.why?`（${o.why}）`:'')+'。'}</p></div><div class="o"><b>○ 正解</b>${thumb(n)}${label(q.ch,n)}</div></div>`)+
-    `<div class="big${num?(short.length>5?' mid':''):' jp'}">${num?short.replace(/F/,'<span>F</span>'):short}</div>`+
-    `<div class="say">${pun?'最速4Fの技で反撃できる。':'相手が先に動ける。<br>ここで押すと潰される。'}</div>`+
-    `<div class="nm">${ok?label(q.ch,n):''}${f.includes('（')?`<div>${f}</div>`:''}${note?`<div>${note}</div>`:''}</div>`+
+     :`<div class="verdict x"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 8l24 24M32 8L8 32"/></svg>不正解</div>${ev?`<div class="cmp"><div><b>× 選んだ数字</b><span class="n">${o.name}</span></div><div class="o"><b>○ 正解</b><span class="n">${f}</span></div></div>`:`<div class="cmp"><div><b>× 選んだ技</b>${thumb(o.name)}${label(q.ch,o.name)}<p>${pun?(o.why?`ガード時 ${o.why}`:'-3F以上')+'。反撃は間に合わない。':'有利にならない'+(o.why?`（${o.why}）`:'')+'。'}</p></div><div class="o"><b>○ 正解</b>${thumb(n)}${label(q.ch,n)}</div></div>`}`)+
+    (ev&&!ok?'':`<div class="big${num?(short.length>5?' mid':''):' jp'}">${num?short.replace(/F/,'<span>F</span>'):short}</div>`)+
+    `<div class="say">${ev?(f==='0F'?'五分。<br>お互い同時に動ける。':`攻めた側が${f.match(/\d/)[0]}F遅れる。<br>自分が先に動けるけど、反撃は確定しない。`):pun?'最速4Fの技で反撃できる。':'相手が先に動ける。<br>ここで押すと潰される。'}</div>`+
+    `<div class="nm">${ok||ev?label(q.ch,n):''}${f.includes('（')?`<div>${f}</div>`:''}${note?`<div>${note}</div>`:''}</div>`+
     (g?`<div class="shot"><img src="${g}" alt="${n}のGIF"></div><span class="small">GIF：元記事（note／芝羽ばいばる）</span>`:im?`<div class="shot">${picture(im)}</div>`:'')+
-    meter(short,!pun);
+    meter(short,!pun&&!ev);
   $('nx').hidden=false;$('next').textContent=idx===qs.length-1?'結果を見る':'次の問題';scrollTo(0,0)}
 function nextQ(){idx++;if(idx>=qs.length)finish();else show()}
 function finish(){view('result');$('final').innerHTML=`${score}<span> / ${qs.length} 正解</span>`;
