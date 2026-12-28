@@ -25,8 +25,8 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 .q{font-size:26px;font-weight:900;line-height:1.3;margin:2px 0 14px}
 #quiz{padding-bottom:84px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts.list{grid-template-columns:1fr}
-.opt{display:flex;flex-direction:column;background:#000;border:2px solid #33363d;padding:0;text-align:left;overflow:hidden;min-width:0}
-.pic{display:block;width:100%;height:clamp(150px,27vh,230px);padding:6px}.pic svg{display:block;width:100%;height:100%}
+.opt{display:flex;flex-direction:column;background:#242a36;border:2px solid #33363d;padding:0;text-align:left;overflow:hidden;min-width:0}
+.pic{display:block;width:100%;height:clamp(150px,27vh,230px);padding:6px}.pic img{display:block;width:100%;height:100%;object-fit:contain}
 .txt{display:block;background:#1f2126;padding:9px 12px;width:100%;flex:1}
 .list .opt{background:#1f2126}.list .txt{padding:14px 16px}
 .ctx{display:block;font-size:14px;font-weight:700;color:#4db6e6}
@@ -35,7 +35,7 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 .big{font-size:84px;font-weight:900;line-height:1;color:#ff6a3d;margin-top:20px;white-space:nowrap}.big span{font-size:32px}.big.mid{font-size:58px}.big.jp{font-size:44px}
 .verdict{font-size:18px;font-weight:900;margin-top:20px}.verdict+.big{margin-top:4px}
 .say{font-size:21px;font-weight:900;line-height:1.45;margin:8px 0 4px}.nm{font-size:15px;color:#a9adb7;line-height:1.6;margin:0 0 14px}
-.shot{background:#000;display:flex;justify-content:center;margin-top:14px}.shot img{display:block;width:100%;max-height:340px;object-fit:contain}.shot svg{height:230px;width:100%}
+.shot{background:#242a36;display:flex;justify-content:center;margin-top:14px}.shot img{display:block;width:100%;max-height:340px;object-fit:contain}.shot .still{height:230px}
 .meter{margin-top:18px;font-size:13px;color:#a9adb7;line-height:1.6}.row{display:flex;align-items:center;gap:5px;margin-top:6px}
 .row u{flex:0 0 58px;text-decoration:none;color:#f4f1ea;font-size:14px;font-weight:700}.row i{flex:1;max-width:30px;height:26px;background:#3a3d45}.row .a{background:#ff6a3d}.row .d{background:#4db6e6}
 .pickd{border-left:4px solid #5b606b;padding:2px 0 2px 12px;margin:16px 0 0;font-size:15px;line-height:1.6}
@@ -61,7 +61,7 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 <p>出典：芝羽ばいばる「【スト6】ガードさせて有利な技を全キャラクターGIF動画でまとめたもの」（2026.12.17 update準拠）をもとに作成。ダルシムは同記事で「有利な技：無し」のため出題から除外しています。数値は近距離ガード時など条件つきのものを含みます。最新パッチで変わる場合があります。<br>
 元記事：<a href="https://note.com/shibabaibaru/n/n6b31cd610ba7" target="_blank" rel="noopener">note.com/shibabaibaru</a><br>
 確定編は -4F以下だけを収録（-3F〜は除外）。大足（しゃがみ強K）と昇龍系の技も出題から除外しています。大足やスライディングは先端ガードだと硬直差が変わって確反が入らない場合があるため、解説に条件を書いています。距離で届く／届かないも変わるので、最終確認はトレモで。</p>
-<p>選択肢の静止画：SuperCombo Wiki (CC BY-SA)。背景を切り抜いて表示しています。</p>
+<p>選択肢の静止画：SuperCombo Wiki (CC BY-SA)。背景色は加工しています。</p>
 </details>
 </div>
 
@@ -83,7 +83,6 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 </div>
 </div>
 <script src="data.js?v=4"></script>
-
 <script>
 const $=id=>document.getElementById(id),sel=$('charSel');
 // 画像かコマンドで見せられる技だけを出題に使う
@@ -151,11 +150,7 @@ function start(m,set){if(m)mode=m;const next=set||buildSet();if(!next.length)ret
   $('qtext').textContent=mode==='punish'?'反撃が確定するのは？':'ガードさせて有利なのは？';view('quiz');show()}
 function backSetup(){view('setup')}
 function bar(){$('bar').innerHTML=qs.map((_,i)=>`<i class="${i<log.length?(log[i]?'ok':'ng'):i===idx?'now':''}"></i>`).join('');$('bar').setAttribute('aria-label',`${idx+1}問目 / ${qs.length}問`)}
-// 画像。MASKがあれば人物の形に切り抜く
-let uid=0;
-function picture(src){const k=src.slice(7,-4),m=(window.MASK||{})[k];
-  if(!m)return`<svg viewBox="0 0 100 100" aria-hidden="true"><image href="${src}" width="100" height="100"/></svg>`;
-  const id='m'+(++uid);return`<svg viewBox="0 0 ${m[0]} ${m[1]}" aria-hidden="true"><clipPath id="${id}"><path clip-rule="evenodd" d="${m[2]}"/></clipPath><image href="${src}" width="${m[0]}" height="${m[1]}" clip-path="url(#${id})"/></svg>`}
+const picture=src=>`<img class="still" src="${src}" alt="">`;
 const paint=t=>t.replace(/\+/g,'＋').replace(/([弱中強]?[PK]+)/g,'<em>$1</em>').replace(/(ため|長押し)/g,'<small style="display:inline;font-size:.6em">$1</small>');
 function label(c,n){const[x,k,s]=inputOf(c,n);return(x?`<span class="ctx">${x}</span>`:'')+`<span class="cmd">${paint(k)}</span>`+(s?`<small>${s}</small>`:'')}
 function show(){const q=qs[idx];bar();$('ch').textContent=q.ch;$('fb').innerHTML='';$('nx').hidden=true;$('qtext').hidden=false;
