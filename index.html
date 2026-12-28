@@ -30,7 +30,7 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 .txt{display:block;background:#1f2126;padding:9px 12px;width:100%;flex:1}
 .list .opt{background:#1f2126}.list .txt{padding:14px 16px}
 .ctx{display:block;font-size:14px;font-weight:700;color:#4db6e6}
-.cmd{display:block;font-size:19px;font-weight:900;line-height:1.35}.list .cmd{font-size:25px}.cmd em{font-style:normal;color:#ffb347}
+.cmd{display:block;font-size:19px;font-weight:900;line-height:1.35}.list .cmd{font-size:25px}.opts:not(.list) .txt{padding:8px 10px}.opts:not(.list) .ctx{font-size:12px}.cmd em{font-style:normal;color:#ffb347}
 .txt small{display:block;font-size:13px;color:#a9adb7;line-height:1.4}
 .big{font-size:84px;font-weight:900;line-height:1;color:#ff6a3d;margin-top:20px;white-space:nowrap}.big span{font-size:32px}.big.mid{font-size:58px}.big.jp{font-size:44px}
 .verdict{font-size:18px;font-weight:900;margin-top:20px}.verdict+.big{margin-top:4px}
@@ -83,10 +83,12 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 </div>
 </div>
 <script src="data.js?v=6"></script>
+<script src="stills.js?v=7"></script>
 <script>
 const $=id=>document.getElementById(id),sel=$('charSel');
 // 画像かコマンドで見せられる技だけを出題に使う
-const picOf=(c,n)=>IMGMAP[c+'|'+n]||(NORMAP[c]||{})[n];
+const stillOf=(c,n)=>{if(n.includes('＞'))return;const k=Object.keys(STILL[c]||{}).filter(b=>n.includes(b)).sort((a,b)=>b.length-a.length)[0];return k&&`images/${STILL[c][k]}.jpg`};
+const picOf=(c,n)=>IMGMAP[c+'|'+n]||(NORMAP[c]||{})[n]||stillOf(c,n);
 const DIR={1:'↙',2:'↓',3:'↘',4:'←',6:'→'};
 function inputOf(c,n){ // [前提, コマンド, 小さく出す技名]
   const k=CMD[c+'|'+n];
@@ -157,7 +159,7 @@ const paint=t=>t.replace(/\+/g,'＋').replace(/([弱中強]?[PK]+|何も押さ�
 function label(c,n){const[x,k,s]=inputOf(c,n);return(x?`<span class="ctx">${x}</span>`:'')+`<span class="cmd">${paint(k)}</span>`+(s?`<small>${s}</small>`:'')}
 function show(){const q=qs[idx];bar();$('ch').textContent=q.ch;$('fb').innerHTML='';$('nx').hidden=true;$('qtext').hidden=false;
   const box=$('opts');box.hidden=false;box.innerHTML='';
-  const im=q.opts.map(o=>picOf(q.ch,o.name)),pic=im.every(Boolean)&&new Set(im).size===4; // 4つとも別の画像がある時だけ画像つき
+  const im=q.opts.map(o=>picOf(q.ch,o.name)),pic=im.every(Boolean); // 4つとも画像がある時だけ画像つき（強さ違いは同じ画像を共用）
   box.className='opts'+(pic?'':' list');
   q.opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';
     b.innerHTML=(pic?`<span class="pic">${picture(im[i])}</span>`:'')+`<span class="txt">${label(q.ch,o.name)}</span>`;
