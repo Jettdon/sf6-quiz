@@ -82,7 +82,7 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 <button class="ghost" onclick="backSetup()">キャラ選択に戻る</button>
 </div>
 </div>
-<script src="data.js?v=4"></script>
+<script src="data.js?v=6"></script>
 <script>
 const $=id=>document.getElementById(id),sel=$('charSel');
 // 画像かコマンドで見せられる技だけを出題に使う
@@ -99,8 +99,11 @@ function inputOf(c,n){ // [前提, コマンド, 小さく出す技名]
 const canShow=(c,n)=>NORMALS.includes(n)||!!CMD[c+'|'+n]||!!picOf(c,n)||/^立ち強P＞フェイント$|（\d+[弱中強][PK]/.test(n);
 const PLUS={};for(const c in DATA)PLUS[c]=new Set(DATA[c].map(p=>p[0]));
 [DATA,PUNISH,NOTPLUS,SAFE].forEach(o=>{for(const c in o)o[c]=o[c].filter(e=>canShow(c,e[0]))});
-// 確定編はハズレが3つそろうキャラだけ
-for(const c in PUNISH)if(new Set([...(SAFE[c]||[]),...(DATA[c]||[])].map(e=>e[0])).size<3)PUNISH[c]=[];
+const safeOf=c=>[...(SAFE[c]||[]),...DATA[c].map(p=>[p[0],p[1]])];
+// 1つだけ必殺技で答えがバレる問題は出さない
+const sp=e=>!NORMALS.includes(e[0]);
+for(const c in DATA)if(!(NOTPLUS[c]||[]).length)DATA[c]=DATA[c].filter(e=>!sp(e));
+for(const c in PUNISH){const s=DATA[c]?safeOf(c):[];PUNISH[c]=s.length<3?[]:PUNISH[c].filter(e=>!sp(e)||s.some(sp))}
 Object.keys(DATA).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
 let qs=[],idx=0,score=0,wrong=[],log=[],mode='plus';
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -124,19 +127,18 @@ function makeQ(used=new Set(),again){
   const ans=again?again.answer:rest[Math.floor(Math.random()*rest.length)];
   used.add(keyOf(ch,ans));
   const plusNames=PLUS[ch];
+  const isWeak=n=>/^(立ち|しゃがみ)弱[PK]$/.test(n),isNm=n=>NORMALS.includes(n);
+  // 必殺技が正解なら、ハズレにも必ず必殺技を入れる。弱攻撃は、弱攻撃が正解の時だけハズレに出す
   let dummies;
   if(mode==='punish'){
-    // 確反が入らないと確認できた技だけ：SAFE＋そのキャラのプラス技
-    const pool=[...(SAFE[ch]||[]),...(DATA[ch]||[]).map(p=>[p[0],p[1]])];
-    dummies=shuffle(pool).slice(0,3);
+    const pool=shuffle(safeOf(ch)),sp=isNm(ans[0])?[]:pool.filter(e=>!isNm(e[0])).slice(0,1);
+    const rest=pool.filter(e=>!sp.includes(e));
+    dummies=[...sp,...rest.filter(e=>!isWeak(e[0])),...rest.filter(e=>isWeak(e[0]))].slice(0,3);
   }else{
-    // 必殺技が1つだけ混ざって答えがバレないよう、有利にならない必殺技もハズレに入れる
-    const sp=shuffle(NOTPLUS[ch]||[]);
-    const isNormal=NORMALS.includes(ans[0]);
-    const want=isNormal?Math.floor(Math.random()*3):1+Math.floor(Math.random()*2);
-    const pick=sp.slice(0,want);
-    const nm=shuffle(NORMALS.filter(n=>!plusNames.has(n)&&n!==ans[0])).map(n=>[n,'']);
-    dummies=[...pick,...nm].slice(0,3);
+    const want=isNm(ans[0])?Math.floor(Math.random()*3):1+Math.floor(Math.random()*2);
+    const pick=isWeak(ans[0])?[]:shuffle(NOTPLUS[ch]||[]).slice(0,want);
+    const nm=shuffle(NORMALS.filter(n=>!plusNames.has(n)&&n!==ans[0])),w=nm.filter(isWeak),s=nm.filter(n=>!isWeak(n));
+    dummies=[...pick,...(isWeak(ans[0])?[...w,...s]:s).map(n=>[n,''])].slice(0,3);
   }
   dummies=dummies.map(([name,why])=>({name,plus:false,why}));
   const opts=shuffle([{name:ans[0],plus:true,frame:ans[1],note:ans[2]},...dummies]);
@@ -151,7 +153,7 @@ function start(m,set){if(m)mode=m;const next=set||buildSet();if(!next.length)ret
 function backSetup(){view('setup')}
 function bar(){$('bar').innerHTML=qs.map((_,i)=>`<i class="${i<log.length?(log[i]?'ok':'ng'):i===idx?'now':''}"></i>`).join('');$('bar').setAttribute('aria-label',`${idx+1}問目 / ${qs.length}問`)}
 const picture=src=>`<img class="still" src="${src}" alt="">`;
-const paint=t=>t.replace(/\+/g,'＋').replace(/([弱中強]?[PK]+)/g,'<em>$1</em>').replace(/(ため|長押し)/g,'<small style="display:inline;font-size:.6em">$1</small>');
+const paint=t=>t.replace(/\+/g,'＋').replace(/([弱中強]?[PK]+|何も押さない)/g,'<em>$1</em>').replace(/(ため|長押し)/g,'<small style="display:inline;font-size:.6em">$1</small>');
 function label(c,n){const[x,k,s]=inputOf(c,n);return(x?`<span class="ctx">${x}</span>`:'')+`<span class="cmd">${paint(k)}</span>`+(s?`<small>${s}</small>`:'')}
 function show(){const q=qs[idx];bar();$('ch').textContent=q.ch;$('fb').innerHTML='';$('nx').hidden=true;$('qtext').hidden=false;
   const box=$('opts');box.hidden=false;box.innerHTML='';
