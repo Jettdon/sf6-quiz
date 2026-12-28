@@ -93,9 +93,9 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 <button class="ghost" onclick="backSetup()">キャラ選択に戻る</button>
 </div>
 </div>
-<script src="data.js?v=11"></script>
+<script src="data.js?v=15"></script>
 <script src="even.js?v=14"></script>
-<script src="stills.js?v=13"></script>
+<script src="stills.js?v=15"></script>
 <script>
 const $=id=>document.getElementById(id),sel=$('charSel');
 // 画像かコマンドで見せられる技だけを出題に使う
@@ -112,6 +112,7 @@ function inputOf(c,n){ // [前提, コマンド, 小さく出す技名]
 }
 const canShow=(c,n)=>NORMALS.includes(n)||!!CMD[c+'|'+n]||!!picOf(c,n)||/^立ち強P＞フェイント$|（\d+[弱中強][PK]/.test(n);
 const PLUS={};for(const c in DATA)PLUS[c]=new Set(DATA[c].map(p=>p[0]));
+for(const c in EVEN)EVEN[c]=EVEN[c].filter(e=>picOf(c,e[0])); // 数字当て編は画像がある技だけ
 [DATA,PUNISH,NOTPLUS,SAFE].forEach(o=>{for(const c in o)o[c]=o[c].filter(e=>canShow(c,e[0]))});
 const safeOf=c=>[...(SAFE[c]||[]),...DATA[c].map(p=>[p[0],p[1]])];
 // 1つだけ必殺技で答えがバレる問題は出さない
