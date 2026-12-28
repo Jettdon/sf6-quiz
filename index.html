@@ -82,12 +82,12 @@ details{margin-top:22px;color:#a9adb7;font-size:13px;line-height:1.7}summary{cur
 <button class="ghost" onclick="backSetup()">キャラ選択に戻る</button>
 </div>
 </div>
-<script src="data.js?v=9"></script>
-<script src="stills.js?v=10"></script>
+<script src="data.js?v=11"></script>
+<script src="stills.js?v=11"></script>
 <script>
 const $=id=>document.getElementById(id),sel=$('charSel');
 // 画像かコマンドで見せられる技だけを出題に使う
-const stillOf=(c,n)=>{if(n.includes('＞'))return;const k=Object.keys(STILL[c]||{}).filter(b=>n.includes(b)).sort((a,b)=>b.length-a.length)[0];return k&&`images/${STILL[c][k]}.jpg`};
+const stillOf=(c,n)=>{const x=(STILL[c]||{})[n];if(x)return`images/${x}.jpg`;if(n.includes('＞'))return;const k=Object.keys(STILL[c]||{}).filter(b=>n.includes(b)).sort((a,b)=>b.length-a.length)[0];return k&&`images/${STILL[c][k]}.jpg`};
 const picOf=(c,n)=>IMGMAP[c+'|'+n]||(NORMAP[c]||{})[n]||stillOf(c,n);
 const DIR={1:'↙',2:'↓',3:'↘',4:'←',6:'→'};
 function inputOf(c,n){ // [前提, コマンド, 小さく出す技名]
